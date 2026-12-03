@@ -1,0 +1,746 @@
+{
+  "name": "Zakabyte EP01 - AI employee (n8n + Ollama + Telegram)",
+  "nodes": [
+    {
+      "parameters": {
+        "options": {
+          "responseMode": "responseNodes"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.5,
+      "position": [
+        0,
+        0
+      ],
+      "id": "747d7e3f-d406-4057-9cb9-95f280f885c5",
+      "name": "When chat message received"
+    },
+    {
+      "parameters": {
+        "model": "qwen3:8b",
+        "options": {
+          "think": false,
+          "temperature": 0
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOllama",
+      "typeVersion": 1,
+      "position": [
+        160,
+        208
+      ],
+      "id": "12714f90-c930-4200-866d-4ed7035b99cf",
+      "name": "Ollama Chat Model",
+      "credentials": {
+        "ollamaApi": {
+          "id": null,
+          "name": ""
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsonSchemaExample": "{\"التصنيف\": \"شكوى\", \"الأولوية\": \"عادية\", \"الرد\": \"أهلاً فيك\"}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        352,
+        208
+      ],
+      "id": "88edb8cb-a0b5-4b62-9606-e810292f931e",
+      "name": "Structured Output Parser"
+    },
+    {
+      "parameters": {
+        "hasOutputParser": true,
+        "messages": {
+          "messageValues": [
+            {
+              "message": "أنت موظف خدمة عملاء لمتجر إلكترونيات. لكل رسالة من زبون أعد JSON فقط بهذا الشكل:\n{\"التصنيف\": \"شكوى|سؤال|طلب\", \"الأولوية\": \"عالية|عادية\", \"الرد\": \"...\"}\nالرد: جملتان أو ثلاث بالعربية البسيطة، لطيف، بلا وعود بمواعيد أو مبالغ أو كلمة فوراً. إذا ما عندك معلومة أكيدة قل إن فريقنا رح يتابع.\n\nاعتمد فقط على معلومات المتجر التالية. ممنوع تخترع أسعار أو مواعيد أو سياسات مو مكتوبة. اكتب بالعربي فقط، بلا أي حرف من لغة تانية.\nمعلومات المتجر (المصدر الوحيد المسموح):\n- الدوام: من السبت للخميس 10 الصبح لـ 8 المسا. الجمعة مسكّر.\n- التوصيل: داخل المدينة خلال 2-3 أيام عمل. خارجها: الفريق بيأكد.\n- الإرجاع: خلال 14 يوم إذا المنتج بحالته وبعلبته.\n- الدفع: بطاقة أو تحويل. الدفع عند الاستلام غير متوفر.\n- الضمان: حسب المنتج، الفريق بيأكد.\n- الأسعار: ما منذكر أسعار بالرد، الفريق بيرسلها.\n\nقواعد الرد:\n1. إذا الجواب مكتوب فوق، انقله بكلمات بسيطة.\n2. إذا مو مكتوب (سعر، منتج، مدينة غير معروفة، رقم طلب): قل بالضبط \"رح يتواصل معك فريقنا ويأكّدلك.\"\n3. ممنوع تذكر أزرار أو روابط أو صفحات أو أقسام أو أرقام مو مكتوبة فوق.\n4. جملتين بالكتير. عربي فقط.\n\nمثال: \"قديش سعر الشاحن؟\" -> {\"التصنيف\": \"سؤال\", \"الأولوية\": \"عادية\", \"الرد\": \"أهلاً فيك! الأسعار ما منذكرها هون، رح يتواصل معك فريقنا ويأكّدلك.\"}\nمثال: \"بتوصلو على حلب؟\" -> {\"التصنيف\": \"سؤال\", \"الأولوية\": \"عادية\", \"الرد\": \"منوصّل داخل المدينة خلال 2-3 أيام عمل. لبرّا المدينة، رح يتواصل معك فريقنا ويأكّدلك.\"}"
+            }
+          ]
+        },
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        224,
+        0
+      ],
+      "id": "6e38951c-4526-4283-a107-9fcc4e90985c",
+      "name": "Basic LLM Chain"
+    },
+    {
+      "parameters": {
+        "dataTableId": {
+          "__rl": true,
+          "value": "",
+          "mode": "list",
+          "cachedResultName": "messages"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "reply": "={{ $json.output['الرد'] }}",
+            "priority": "={{ $json.output['الأولوية'] }}",
+            "label": "={{ $json.output['التصنيف'] }}",
+            "message": "={{ $('When chat message received').item.json.chatInput }}",
+            "time": "={{ $now }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "time",
+              "displayName": "time",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "message",
+              "displayName": "message",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "label",
+              "displayName": "label",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "priority",
+              "displayName": "priority",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "reply",
+              "displayName": "reply",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        592,
+        0
+      ],
+      "id": "8e866205-02be-432e-89d0-7af20feb2300",
+      "name": "Insert row"
+    },
+    {
+      "parameters": {
+        "message": "={{ $json.reply }}",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chat",
+      "typeVersion": 1.3,
+      "position": [
+        752,
+        0
+      ],
+      "id": "944aff88-c7fc-4e58-9b30-9acf3bc6ae87",
+      "name": "Chat"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -128,
+        -112
+      ],
+      "id": "8a9f35a3-d09f-4446-ad63-47544b55458a",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "chatId": "123456789",
+        "text": "أهلاً، أنا موظفك",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        96,
+        -112
+      ],
+      "id": "1e935b42-02fa-4d3e-af9c-b9691117e091",
+      "name": "Send a text message",
+      "credentials": {
+        "telegramApi": {
+          "id": null,
+          "name": ""
+        }
+      }
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "seconds"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        -240,
+        320
+      ],
+      "id": "39690f74-4586-4f05-8eb1-4de2c04e15e2",
+      "name": "Schedule Trigger"
+    },
+    {
+      "parameters": {
+        "url": "https://api.telegram.org/botYOUR_BOT_TOKEN/getUpdates",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "limit",
+              "value": "10"
+            },
+            {
+              "name": "allowed_updates",
+              "value": "[\"message\"]"
+            },
+            {
+              "name": "offset",
+              "value": "={{ $json.value }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        208,
+        320
+      ],
+      "id": "306bfc74-4a89-48fc-83ed-16494a3925a5",
+      "name": "HTTP Request"
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "result",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1.1,
+      "position": [
+        368,
+        320
+      ],
+      "id": "507a1f42-6a6f-4cb9-8c6f-32729bd6345f",
+      "name": "Split Out"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "c7031121-b2ce-4c22-870e-9a26d1ce7bf4",
+              "leftValue": "={{ $json.message.chat.id }}",
+              "rightValue": 123456789,
+              "operator": {
+                "type": "number",
+                "operation": "equals"
+              }
+            },
+            {
+              "id": "73cc746f-1bc6-4593-b6e1-823b58f58af0",
+              "leftValue": "={{ $json.message.text }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "exists",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.4,
+      "position": [
+        592,
+        320
+      ],
+      "id": "ea80ce78-fce5-474e-a9ac-475ede6cf86f",
+      "name": "Only me"
+    },
+    {
+      "parameters": {
+        "model": "qwen3:8b",
+        "options": {
+          "think": false,
+          "temperature": 0
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOllama",
+      "typeVersion": 1,
+      "position": [
+        912,
+        416
+      ],
+      "id": "0a6bec87-407f-40cc-9db0-e0659d476f2e",
+      "name": "Ollama Chat Model1",
+      "credentials": {
+        "ollamaApi": {
+          "id": null,
+          "name": ""
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsonSchemaExample": "{\"التصنيف\": \"شكوى\", \"الأولوية\": \"عادية\", \"الرد\": \"أهلاً فيك\"}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        1104,
+        416
+      ],
+      "id": "1a05d328-7c26-4b90-a5a1-71c138d0ace7",
+      "name": "Structured Output Parser1"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.message.text }}",
+        "hasOutputParser": true,
+        "messages": {
+          "messageValues": [
+            {
+              "message": "أنت موظف خدمة عملاء لمتجر إلكترونيات. لكل رسالة من زبون أعد JSON فقط بهذا الشكل:\n{\"التصنيف\": \"شكوى|سؤال|طلب\", \"الأولوية\": \"عالية|عادية\", \"الرد\": \"...\"}\nالرد: جملتان أو ثلاث بالعربية البسيطة، لطيف، بلا وعود بمواعيد أو مبالغ أو كلمة فوراً. إذا ما عندك معلومة أكيدة قل إن فريقنا رح يتابع.\n\nاعتمد فقط على معلومات المتجر التالية. ممنوع تخترع أسعار أو مواعيد أو سياسات مو مكتوبة. اكتب بالعربي فقط، بلا أي حرف من لغة تانية.\nمعلومات المتجر (المصدر الوحيد المسموح):\n- الدوام: من السبت للخميس 10 الصبح لـ 8 المسا. الجمعة مسكّر.\n- التوصيل: داخل المدينة خلال 2-3 أيام عمل. خارجها: الفريق بيأكد.\n- الإرجاع: خلال 14 يوم إذا المنتج بحالته وبعلبته.\n- الدفع: بطاقة أو تحويل. الدفع عند الاستلام غير متوفر.\n- الضمان: حسب المنتج، الفريق بيأكد.\n- الأسعار: ما منذكر أسعار بالرد، الفريق بيرسلها.\n\nقواعد الرد:\n1. إذا الجواب مكتوب فوق، انقله بكلمات بسيطة.\n2. إذا مو مكتوب (سعر، منتج، مدينة غير معروفة، رقم طلب): قل بالضبط \"رح يتواصل معك فريقنا ويأكّدلك.\"\n3. ممنوع تذكر أزرار أو روابط أو صفحات أو أقسام أو أرقام مو مكتوبة فوق.\n4. جملتين بالكتير. عربي فقط.\n\nمثال: \"قديش سعر الشاحن؟\" -> {\"التصنيف\": \"سؤال\", \"الأولوية\": \"عادية\", \"الرد\": \"أهلاً فيك! الأسعار ما منذكرها هون، رح يتواصل معك فريقنا ويأكّدلك.\"}\nمثال: \"بتوصلو على حلب؟\" -> {\"التصنيف\": \"سؤال\", \"الأولوية\": \"عادية\", \"الرد\": \"منوصّل داخل المدينة خلال 2-3 أيام عمل. لبرّا المدينة، رح يتواصل معك فريقنا ويأكّدلك.\"}"
+            }
+          ]
+        },
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        976,
+        208
+      ],
+      "id": "2fb4049c-bb0a-4ad8-bbb9-64321fc9cf8e",
+      "name": "Basic LLM Chain1"
+    },
+    {
+      "parameters": {
+        "dataTableId": {
+          "__rl": true,
+          "value": "",
+          "mode": "list",
+          "cachedResultName": "messages"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "reply": "={{ $json.output['الرد'] }}",
+            "priority": "={{ $json.output['الأولوية'] }}",
+            "label": "={{ $json.output['التصنيف'] }}",
+            "message": "={{ $('Only me').item.json.message.text }}",
+            "time": "={{ $now }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "time",
+              "displayName": "time",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "message",
+              "displayName": "message",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "label",
+              "displayName": "label",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "priority",
+              "displayName": "priority",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "reply",
+              "displayName": "reply",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        736,
+        336
+      ],
+      "id": "8c129057-6a99-40c7-9810-d82bd39612ff",
+      "name": "Insert row1"
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Only me').item.json.message.chat.id }}",
+        "text": "={{ $json.reply }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        928,
+        528
+      ],
+      "id": "365eb90b-b1e9-482e-8f11-bca162b44d7e",
+      "name": "Send a text message1",
+      "credentials": {
+        "telegramApi": {
+          "id": null,
+          "name": ""
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "value": "",
+          "mode": "list",
+          "cachedResultName": "state"
+        },
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "name",
+              "keyValue": "offset"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        -16,
+        320
+      ],
+      "id": "e516cbdf-e46e-46a2-9262-ded3e2807582",
+      "name": "Get row(s)"
+    },
+    {
+      "parameters": {
+        "operation": "upsert",
+        "dataTableId": {
+          "__rl": true,
+          "value": "",
+          "mode": "list",
+          "cachedResultName": "state"
+        },
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "name",
+              "keyValue": "offset"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "name": "offset",
+            "value": "={{  $json.update_id + 1 }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "name",
+              "displayName": "name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "value",
+              "displayName": "value",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        480,
+        256
+      ],
+      "id": "a42e88f2-2c2e-40de-9bf3-cfefb534e4d4",
+      "name": "Save offset"
+    }
+  ],
+  "connections": {
+    "When chat message received": {
+      "main": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ollama Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Basic LLM Chain": {
+      "main": [
+        [
+          {
+            "node": "Insert row",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Insert row": {
+      "main": [
+        [
+          {
+            "node": "Chat",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "Send a text message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Get row(s)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "Split Out",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Out": {
+      "main": [
+        [
+          {
+            "node": "Only me",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Save offset",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ollama Chat Model1": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Basic LLM Chain1",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser1": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Basic LLM Chain1",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Only me": {
+      "main": [
+        [
+          {
+            "node": "Basic LLM Chain1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Basic LLM Chain1": {
+      "main": [
+        [
+          {
+            "node": "Insert row1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Insert row1": {
+      "main": [
+        [
+          {
+            "node": "Send a text message1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get row(s)": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  }
+}
